@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Game, Developer, Platform
+from .models import Game, Developer, Platform, Note
 
 class DeveloperSerializer(serializers.ModelSerializer):
 
@@ -70,3 +70,17 @@ class GameSerializer(serializers.ModelSerializer):
             "id",
             "created_at",
         ]
+
+
+class NoteSerializer(serializers.ModelSerializer):
+    owner = serializers.ReadOnlyField(source="owner.username")
+
+    class Meta:
+        model = Note
+        fields = ["id", "text", "game", "owner", "created_at", "updated_at"]
+        read_only_fields = ["created_at", "updated_at"]
+
+    def validate_text(self, value):
+        if not value.strip():
+            raise serializers.ValidationError("Текст заметки не может быть пустым.")
+        return value

@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.db.models import Count
 
-from .models import Developer, Game, Platform
+from .models import Developer, Game, Note, Platform
 
 
 @admin.register(Game)
@@ -56,6 +56,14 @@ class PlatformAdmin(admin.ModelAdmin):
     @admin.display(description="Игр")
     def game_count(self, platform):
         return platform.games_total
+
+
+@admin.register(Note)
+class NoteAdmin(admin.ModelAdmin):
+    list_display = ("id", "game", "owner", "created_at", "updated_at")
+    list_select_related = ("game", "owner")
+    search_fields = ("text", "game__title", "owner__username")
+    readonly_fields = ("created_at", "updated_at")
 
 
 admin.site.site_header = "Каталог видеоигр"

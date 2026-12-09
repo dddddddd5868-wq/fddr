@@ -6,14 +6,20 @@ from django.core.cache import cache
 from django.db.models import Prefetch
 from django.http import JsonResponse
 from rest_framework import filters, serializers, status, viewsets
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
 from rest_framework.views import APIView
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
+from drf_spectacular.utils import (
+    OpenApiParameter,
+    extend_schema,
+    extend_schema_view,
+    inline_serializer,
+)
 
-from .models import Game, Platform
-from .serializers import GameSerializer
+from .models import Game, Note, Platform
+from .serializers import GameSerializer, NoteSerializer
 
 logger = logging.getLogger(__name__)
 CACHE_TTL = 60
@@ -150,3 +156,24 @@ class DeveloperGameViewSet(viewsets.ReadOnlyModelViewSet):
 
     def list(self, request, *args, **kwargs):
         return cached_response(request, lambda: super(DeveloperGameViewSet, self).list(request, *args, **kwargs))
+
+
+@extend_schema_view(
+    list=extend_schema(summary="Список моих заметок", tags=["Заметки"]),
+    retrieve=extend_schema(summary="Получить свою заметку", tags=["Заметки"]),
+    create=extend_schema(summary="Создать заметку к игре", tags=["Заметки"]),
+    update=extend_schema(summary="Изменить свою заметку", tags=["Заметки"]),
+    partial_update=extend_schema(summary="Частично изменить свою заметку", tags=["Заметки"]),
+    destroy=extend_schema(summary="Удалить свою заметку", tags=["Заметки"]),
+)
+class NoteViewSet(viewsets.ModelViewSet):
+    serializer_class = NoteSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Note.objects.none()
+        return Note.objects.filter(owner=self.request.user).select_related("game")
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
